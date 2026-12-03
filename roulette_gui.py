@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """European Roulette with an animated spinning wheel (tkinter, standard library only)."""
-PENIS
+
 import math
 import random
 import time
