@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """European Roulette with an animated spinning wheel (tkinter, standard library only)."""
-PENIS
+
 import math
 import random
 import time
@@ -14,7 +14,7 @@ STEP = 360 / len(WHEEL)
 RED = {1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36}
 
 COLORS = {"red": "#c0392b", "black": "#1b1b1b", "green": "#0b7a35"}
-START_BALANCE = 9000
+START_BALANCE = 100
 
 # key: (label, payout multiplier, win test)
 BETS = {

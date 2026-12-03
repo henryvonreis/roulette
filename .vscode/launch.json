@@ -1,0 +1,13 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Run Roulette",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/roulette_gui.py",
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}
