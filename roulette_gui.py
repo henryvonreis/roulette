@@ -9,7 +9,6 @@ STARTING_CASH = 100
 startingCash = STARTING_CASH
 cash = STARTING_CASH
 bet = 10
-selected = None
 selectedBet = None
 spinResult = 0
 
@@ -38,61 +37,72 @@ def Spin():
     """
     global cash, bet, spinResult
 
+
+
     if bet > cash:
-        DisplayMessage(
-            "Please choose a bet that is not greater than the amount "
-            "of cash you currently have."
-        )
+        DisplayMessage("Please choose a bet that is not greater than the amount of cash you currently have.")
         return
+    
     if bet <= 0:
         DisplayMessage("Please choose a bet greater than zero.")
         return
 
+
+
     spinResult = random.randint(0, 36)
+
+
+
     DisplayMessage("The wheel is spinning...")
 
-    if canvas is not None:
-        for step in range(24):
-            DrawWheel(step * 15)
-            if root is not None:
-                root.update()
-            time.sleep(0.02)
-        DrawWheel(spinResult * 10)
-        if root is not None:
-            root.update()
 
-    test = selected if selected is not None else (
-        selectedBet if selectedBet is not None else TestEvens
-    )
-    multiplier = test(spinResult)
+
+    for step in range(24):  # Wheel spinning animation.
+        DrawWheel(step * 15)
+        root.update()
+        time.sleep(0.02)
+
+    DrawWheel(spinResult * 10)
+
+    root.update()
+
+
+
+    if selectedBet is None:
+        DisplayMessage("Please select a bet before spinning the wheel.")
+
+        return
+
+
+    
+    multiplier = selectedBet(spinResult)
+
+
 
     if multiplier > 0:
         cash += bet * multiplier
-        DisplayMessage(
-            "You won! The wheel landed on %d. Cash: %d" % (spinResult, cash)
-        )
+
+        DisplayMessage(f"You won! The wheel landed on {spinResult}. Cash: {cash}")
     else:
         cash -= bet
+
         if cash == 0:
-            DisplayMessage(
-                "You have lost the game. The wheel landed on %d." % spinResult
-            )
+            DisplayMessage(f"You have lost the game. The wheel landed on {spinResult}.")
+
             RestartGame()
         else:
-            DisplayMessage(
-                "You lost the bet. The wheel landed on %d. Cash: %d"
-                % (spinResult, cash)
-            )
+            DisplayMessage(f"You lost the bet. The wheel landed on {spinResult}. Cash: {cash}")
+
+
+
     UpdateCashDisplay()
+
 
 
 def DrawWheel(angle):
     """
     Draws a roulette wheel graphic, centered, in the left two thirds of the window, rotated by an angle specified by the angle parameter.
     """
-    if canvas is None:
-        return
-
     canvas.delete("all")
     width = int(canvas.cget("width"))
     height = int(canvas.cget("height"))
@@ -155,8 +165,7 @@ def SetGoalToEvens():
     """
     Sets the selected bet global variable to the respective bet test function.
     """
-    global selected, selectedBet
-    selected = TestEvens
+    global selectedBet
     selectedBet = TestEvens
     DisplayMessage("Bet selected: evens")
 
@@ -165,8 +174,7 @@ def SetGoalToOdds():
     """
     Sets the selected bet global variable to the respective bet test function.
     """
-    global selected, selectedBet
-    selected = TestOdds
+    global selectedBet
     selectedBet = TestOdds
     DisplayMessage("Bet selected: odds")
 
@@ -175,8 +183,7 @@ def SetGoalToReds():
     """
     Sets the selected bet global variable to the respective bet test function.
     """
-    global selected, selectedBet
-    selected = TestReds
+    global selectedBet
     selectedBet = TestReds
     DisplayMessage("Bet selected: reds")
 
@@ -185,8 +192,7 @@ def SetGoalToBlacks():
     """
     Sets the selected bet global variable to the respective bet test function.
     """
-    global selected, selectedBet
-    selected = TestBlacks
+    global selectedBet
     selectedBet = TestBlacks
     DisplayMessage("Bet selected: blacks")
 
