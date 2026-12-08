@@ -5,24 +5,29 @@ import tkinter as tk
 from tkinter import ttk
 
 
+
 STARTING_CASH = 100
-startingCash = STARTING_CASH
+INITIAL_BET = 10
+
 cash = STARTING_CASH
-bet = 10
 selectedBet = None
 spinResult = 0
 
 root = None
 canvas = None
+# The following variables are objects that represent the text that is displayed in the their respective labels.
 messageText = None
-cashLabel = None
-betEntry = None
+cashDisplayText = None
+# An object that represents the value in the bet entry box.
+betField = None
+
 
 
 RED_NUMBERS = {
     1, 3, 5, 7, 9, 12, 14, 16, 18,
     19, 21, 23, 25, 27, 30, 32, 34, 36,
 }
+
 
 
 def Spin():
@@ -35,16 +40,23 @@ def Spin():
     If the result of the test function is more than 0, then use the result as the win multiplier and add the product of it and the global bet amount to the player's cash global variable.
     Otherwise, subtract the global bet amount from the player's cash global variable. If the player's cash is now 0, notify the player that they have lost the game and call RestartGame.
     """
-    global cash, bet, spinResult
+    global cash, spinResult
+
+    bet = int(betField.get())
 
 
 
     if bet > cash:
-        DisplayMessage("Please choose a bet that is not greater than the amount of cash you currently have.")
+        messageText.set("Please choose a bet that is not greater than the amount of cash you currently have.")
         return
     
     if bet <= 0:
-        DisplayMessage("Please choose a bet greater than zero.")
+        messageText.set("Please choose a bet greater than zero.")
+        return
+
+    if selectedBet is None:
+        messageText.set("Please select a bet before spinning the wheel.")
+
         return
 
 
@@ -53,49 +65,36 @@ def Spin():
 
 
 
-    DisplayMessage("The wheel is spinning...")
+    messageText.set("The wheel is spinning...")
 
 
 
     for step in range(24):  # Wheel spinning animation.
         DrawWheel(step * 15)
-        root.update()
+
         time.sleep(0.02)
 
     DrawWheel(spinResult * 10)
 
-    root.update()
-
-
-
-    if selectedBet is None:
-        DisplayMessage("Please select a bet before spinning the wheel.")
-
-        return
-
 
     
-    multiplier = selectedBet(spinResult)
+    betResult = selectedBet(spinResult)
 
 
 
-    if multiplier > 0:
-        cash += bet * multiplier
+    if betResult > 0:   # Win condition.
+        SetCash(cash + bet * betResult)
 
-        DisplayMessage(f"You won! The wheel landed on {spinResult}. Cash: {cash}")
-    else:
-        cash -= bet
+        messageText.set(f"You won! The wheel landed on {spinResult}. Cash: {cash}")
+    else:               # Lose condition.
+        SetCash(cash - bet)
 
         if cash == 0:
-            DisplayMessage(f"You have lost the game. The wheel landed on {spinResult}.")
+            messageText.set(f"You have lost the game. The wheel landed on {spinResult}.")
 
             RestartGame()
         else:
-            DisplayMessage(f"You lost the bet. The wheel landed on {spinResult}. Cash: {cash}")
-
-
-
-    UpdateCashDisplay()
+            messageText.set(f"You lost the bet. The wheel landed on {spinResult}. Cash: {cash}")
 
 
 
@@ -110,11 +109,15 @@ def DrawWheel(angle):
     cy = height // 2
     radius = min(cx, cy) - 45
 
+
+
     canvas.create_oval(
         cx - radius - 12, cy - radius - 12,
         cx + radius + 12, cy + radius + 12,
         fill="#5a3609", outline="#d9b382", width=4,
     )
+
+
 
     for number in range(37):
         start_angle = -angle + number * 360 / 37
@@ -140,20 +143,31 @@ def DrawWheel(angle):
             text=str(number), fill="white", font=("TkDefaultFont", 9, "bold"),
         )
 
+
+
     canvas.create_oval(
         cx - radius * 0.42, cy - radius * 0.42,
         cx + radius * 0.42, cy + radius * 0.42,
         fill="#b58a55", outline="#d9b382", width=3,
     )
+
+
+
     canvas.create_oval(
         cx - 8, cy - 8, cx + 8, cy + 8,
         fill="#d9b382", outline="#4a2f12",
     )
 
+
+
     ball_angle = math.radians(-angle)
     ball_radius = radius - 18
+
     ball_x = cx + math.cos(ball_angle) * ball_radius
     ball_y = cy - math.sin(ball_angle) * ball_radius
+
+
+
     canvas.create_oval(
         ball_x - 7, ball_y - 7,
         ball_x + 7, ball_y + 7,
@@ -161,133 +175,92 @@ def DrawWheel(angle):
     )
 
 
+
+    root.update()
+
+
+
+"""     Description of the SetGoalToX functions.
+Sets the selected bet global variable to the respective bet test function.
+"""
+
+
+
 def SetGoalToEvens():
-    """
-    Sets the selected bet global variable to the respective bet test function.
-    """
     global selectedBet
+
     selectedBet = TestEvens
-    DisplayMessage("Bet selected: evens")
+
+    messageText.set("Bet selected: evens")
 
 
 def SetGoalToOdds():
-    """
-    Sets the selected bet global variable to the respective bet test function.
-    """
     global selectedBet
+
     selectedBet = TestOdds
-    DisplayMessage("Bet selected: odds")
+
+    messageText.set("Bet selected: odds")
 
 
 def SetGoalToReds():
-    """
-    Sets the selected bet global variable to the respective bet test function.
-    """
     global selectedBet
+
     selectedBet = TestReds
-    DisplayMessage("Bet selected: reds")
+
+    messageText.set("Bet selected: reds")
 
 
 def SetGoalToBlacks():
-    """
-    Sets the selected bet global variable to the respective bet test function.
-    """
     global selectedBet
+
     selectedBet = TestBlacks
-    DisplayMessage("Bet selected: blacks")
+
+    messageText.set("Bet selected: blacks")
+
+
+
+"""     Description of the TestX functions.
+The “result” parameter should be an integer representing which slot was chosen after spinning.
+Evaluates whether the value of “result” constitutes a win or loss.
+Returns the multiplier of the win if a win is evaluated or 0 if a loss is evaluated.
+"""
+
 
 
 def TestEvens(result):
-    """
-    The “result” parameter should be an integer representing which slot was chosen after spinning.
-    Evaluates whether the value of “result” constitutes a win or loss.
-    Returns the multiplier of the win if a win is evaluated or 0 if a loss is evaluated.
-    """
-    return 1 if isinstance(result, int) and result != 0 and result % 2 == 0 else 0
-
+    return 1 if result != 0 and result % 2 == 0 else 0
 
 def TestOdds(result):
-    """
-    The “result” parameter should be an integer representing which slot was chosen after spinning.
-    Evaluates whether the value of “result” constitutes a win or loss.
-    Returns the multiplier of the win if a win is evaluated or 0 if a loss is evaluated.
-    """
-    return 1 if isinstance(result, int) and result != 0 and result % 2 == 1 else 0
-
+    return 1 if result != 0 and result % 2 == 1 else 0
 
 def TestReds(result):
-    """
-    The “result” parameter should be an integer representing which slot was chosen after spinning.
-    Evaluates whether the value of “result” constitutes a win or loss.
-    Returns the multiplier of the win if a win is evaluated or 0 if a loss is evaluated.
-    """
-    return 1 if isinstance(result, int) and result in RED_NUMBERS else 0
-
+    return 1 if result in RED_NUMBERS else 0
 
 def TestBlacks(result):
+    return 1 if result != 0 and result not in RED_NUMBERS else 0
+
+
+
+def SetCash(amount):
     """
-    The “result” parameter should be an integer representing which slot was chosen after spinning.
-    Evaluates whether the value of “result” constitutes a win or loss.
-    Returns the multiplier of the win if a win is evaluated or 0 if a loss is evaluated.
+    Sets the player's cash total to the amount specified in the amount parameter.
+    Also changes the cash display label in the GUI to the updated amount.
     """
-    return (
-        1
-        if isinstance(result, int) and result != 0 and result not in RED_NUMBERS
-        else 0
-    )
+    global cash
 
+    cash = amount
 
-def DisplayMessage(message):
-    """
-    The message parameter should be a string.
-    Changes the text of the message text box to the string in the message parameter.
-    """
-    if not isinstance(message, str):
-        message = str(message)
+    cashDisplayText.set(f"Cash: {amount}")
 
-    widget = globals().get("messageText")
-    if widget is None:
-        return
-
-    if hasattr(widget, "set"):
-        widget.set(message)
-    elif hasattr(widget, "config"):
-        try:
-            widget.config(text=message)
-        except tk.TclError:
-            try:
-                widget.delete("1.0", "end")
-                widget.insert("1.0", message)
-            except tk.TclError:
-                pass
-
-
-def UpdateCashDisplay():
-    if cashLabel is not None:
-        try:
-            cashLabel.config(text="Cash: %d" % cash)
-        except tk.TclError:
-            pass
 
 
 def RestartGame():
     """
-    Resets the value of the player's cash global variable to the starting amount.
+    Resets the values of necessary game variables to their initial values:
+    resets the value of the player's cash global variable to the starting amount.
     """
-    global cash
-    cash = startingCash
-    UpdateCashDisplay()
+    SetCash(STARTING_CASH)
 
-
-def _update_bet(*_args):
-    global bet
-    if betEntry is None:
-        return
-    try:
-        value = betEntry.get()
-        bet = int(value)
-    except (tk.TclError, ValueError):
-        pass
 
 
 def Main():
@@ -296,7 +269,7 @@ def Main():
     Calls DrawWheel(0) to draw the roulette wheel at its default rotation.
     Calls the .mainloop() function on the root variable to enter the runtime loop and keep the program running.
     """
-    global root, canvas, messageText, cashLabel, betEntry
+    global root, canvas, messageText, cashDisplayText, betField
 
     root = tk.Tk()
     root.title("Roulette")
@@ -313,14 +286,19 @@ def Main():
     menu.pack(side="right", fill="y")
     ttk.Label(menu, text="Roulette", font=("TkDefaultFont", 18, "bold")).pack(pady=(10, 20))
 
-    cashLabel = ttk.Label(menu, text="Cash: %d" % cash, font=("TkDefaultFont", 12))
-    cashLabel.pack(pady=5)
+
+
+    cashDisplayText = tk.StringVar(value=f"Cash: {cash}")
+    ttk.Label(menu, textvariable=cashDisplayText, font=("TkDefaultFont", 12)).pack(pady=5)
+
+
 
     ttk.Label(menu, text="Choose a bet:").pack(pady=(15, 5))
-    betVariable = tk.StringVar(value=str(bet))
-    betEntry = tk.Entry(menu, textvariable=betVariable, width=10)
-    betEntry.pack()
-    betVariable.trace_add("write", _update_bet)
+
+    betField = tk.StringVar(value=str(INITIAL_BET))
+    tk.Entry(menu, textvariable=betField, width=10).pack()
+
+
 
     ttk.Label(menu, text="Choose a result:").pack(pady=(15, 5))
     ttk.Button(menu, text="Evens", command=SetGoalToEvens).pack(fill="x", pady=2)
@@ -340,8 +318,11 @@ def Main():
     )
     message_label.pack(side="bottom", fill="x")
 
+
+
     DrawWheel(0)
     root.mainloop()
+
 
 
 if __name__ == "__main__":
