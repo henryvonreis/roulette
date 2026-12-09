@@ -69,12 +69,23 @@ def Spin():
 
 
 
-    for step in range(24):  # Wheel spinning animation.
-        DrawWheel(step * 15)
+    wheelOrder = [
+        0, 32, 15, 19, 4, 21, 2, 25, 17,
+        34, 6, 27, 13, 36, 11, 30, 8, 23,
+        10, 5, 24, 16, 33, 1, 20, 14, 31,
+        9, 22, 18, 29, 7, 28, 12, 35, 3, 26
+    ]
 
+    startTime = time.monotonic()
+
+    while time.monotonic() - startTime < 10:
+        elapsed = time.monotonic() - startTime
+        DrawWheel(elapsed * 216, 90 + elapsed * 324)
+        root.update_idletasks()
         time.sleep(0.02)
 
-    DrawWheel(spinResult * 10)
+    winningIndex = wheelOrder.index(spinResult)
+    DrawWheel(0, 90 - winningIndex * 360 / 37, 0.64)
 
 
     
@@ -98,7 +109,7 @@ def Spin():
 
 
 
-def DrawWheel(angle):
+def DrawWheel(angle, ballAngle=90, ballPosition=0.94):
     """
     Draws a roulette wheel graphic, centered, in the left two thirds of the window, rotated by an angle specified by the angle parameter.
     """
@@ -109,59 +120,96 @@ def DrawWheel(angle):
     cy = height // 2
     radius = min(cx, cy) - 45
 
+    wheelOrder = [
+        0, 32, 15, 19, 4, 21, 2, 25, 17,
+        34, 6, 27, 13, 36, 11, 30, 8, 23,
+        10, 5, 24, 16, 33, 1, 20, 14, 31,
+        9, 22, 18, 29, 7, 28, 12, 35, 3, 26
+    ]
+
+    slotAngle = 360 / 37
+
 
 
     canvas.create_oval(
-        cx - radius - 12, cy - radius - 12,
-        cx + radius + 12, cy + radius + 12,
-        fill="#5a3609", outline="#d9b382", width=4,
+        cx - radius - 15, cy - radius - 15,
+        cx + radius + 15, cy + radius + 15,
+        fill="#5a3609", outline="#d9b382", width=5,
     )
 
+    canvas.create_oval(
+        cx - radius, cy - radius,
+        cx + radius, cy + radius,
+        fill="#302015", outline="#d9b382", width=3,
+    )
+
+    pocketRadius = radius * 0.87
 
 
-    for number in range(37):
-        start_angle = -angle + number * 360 / 37
-        end_angle = start_angle + 360 / 37
+
+    for index, number in enumerate(wheelOrder):
+        start_angle = 90 - angle - (index + 0.5) * slotAngle
+        end_angle = start_angle + slotAngle
+
         if number == 0:
-            color = "#17733a"
+            color = "#00843d"
         elif number in RED_NUMBERS:
-            color = "#c62828"
+            color = "#c81025"
         else:
-            color = "#202020"
+            color = "#161616"
+
         canvas.create_arc(
-            cx - radius, cy - radius,
-            cx + radius, cy + radius,
-            start=start_angle, extent=end_angle - start_angle,
+            cx - pocketRadius, cy - pocketRadius,
+            cx + pocketRadius, cy + pocketRadius,
+            start=start_angle,
+            extent=end_angle - start_angle,
             fill=color, outline="#d9b382", width=1,
         )
 
-        middle = math.radians(start_angle + (end_angle - start_angle) / 2)
-        text_radius = radius * 0.78
+        middle = math.radians(
+            start_angle + (end_angle - start_angle) / 2
+        )
+
+        text_radius = radius * 0.79
+
         canvas.create_text(
             cx + math.cos(middle) * text_radius,
             cy - math.sin(middle) * text_radius,
-            text=str(number), fill="white", font=("TkDefaultFont", 9, "bold"),
+            text=str(number),
+            fill="white",
+            font=("TkDefaultFont", 10, "bold"),
         )
 
 
 
     canvas.create_oval(
-        cx - radius * 0.42, cy - radius * 0.42,
-        cx + radius * 0.42, cy + radius * 0.42,
+        cx - radius * 0.49, cy - radius * 0.49,
+        cx + radius * 0.49, cy + radius * 0.49,
+        fill="#805126", outline="#d9b382", width=4,
+    )
+
+    canvas.create_oval(
+        cx - radius * 0.30, cy - radius * 0.30,
+        cx + radius * 0.30, cy + radius * 0.30,
         fill="#b58a55", outline="#d9b382", width=3,
     )
 
-
+    canvas.create_oval(
+        cx - 18, cy - 18,
+        cx + 18, cy + 18,
+        fill="#d4af37", outline="#72551b", width=3,
+    )
 
     canvas.create_oval(
-        cx - 8, cy - 8, cx + 8, cy + 8,
-        fill="#d9b382", outline="#4a2f12",
+        cx - 9, cy - 9,
+        cx + 9, cy + 9,
+        fill="#f5d77a", outline="",
     )
 
 
 
-    ball_angle = math.radians(-angle)
-    ball_radius = radius - 18
+    ball_angle = math.radians(ballAngle)
+    ball_radius = radius * ballPosition
 
     ball_x = cx + math.cos(ball_angle) * ball_radius
     ball_y = cy - math.sin(ball_angle) * ball_radius
@@ -169,14 +217,22 @@ def DrawWheel(angle):
 
 
     canvas.create_oval(
+        ball_x - 6, ball_y - 4,
+        ball_x + 9, ball_y + 10,
+        fill="#444444", outline="",
+    )
+
+    canvas.create_oval(
         ball_x - 7, ball_y - 7,
         ball_x + 7, ball_y + 7,
         fill="#f8f8f0", outline="#777777",
     )
 
-
-
-    root.update()
+    canvas.create_oval(
+        ball_x - 4, ball_y - 5,
+        ball_x, ball_y - 1,
+        fill="white", outline="",
+    )
 
 
 
