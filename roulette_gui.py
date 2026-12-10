@@ -2,12 +2,12 @@ import math
 import random
 import time
 import tkinter as tk
-from tkinter import ttk
 
 
 
 STARTING_CASH = 100
 INITIAL_BET = 10
+BACKGROUND_COLOR = "#0b5d2a"
 
 cash = STARTING_CASH
 selectedBet = None
@@ -20,6 +20,11 @@ messageText = None
 cashDisplayText = None
 # An object that represents the value in the bet entry box.
 betField = None
+betButtons = []
+spinButton = None
+restartButton = None
+betVar = None
+wagerSpin = None
 
 
 
@@ -28,6 +33,30 @@ RED_NUMBERS = {
     19, 21, 23, 25, 27, 30, 32, 34, 36,
 }
 
+
+WHEEL_ORDER = [
+        0, 32, 15, 19, 4, 21, 2, 25, 17,
+        34, 6, 27, 13, 36, 11, 30, 8, 23,
+        10, 5, 24, 16, 33, 1, 20, 14, 31,
+        9, 22, 18, 29, 7, 28, 12, 35, 3, 26
+    ]
+
+spinning = False
+wheelAngle = 90
+ballAngle = 90
+ballPosition = 0.94
+
+
+def SetControls(enabled):
+    state = "normal" if enabled else "disabled"
+    if spinButton is not None:
+        spinButton.config(state=state)
+    if restartButton is not None:
+        restartButton.config(state=state)
+    if wagerSpin is not None:
+        wagerSpin.config(state=state)
+    for button in betButtons:
+        button.config(state=state)
 
 
 def Spin():
@@ -40,9 +69,16 @@ def Spin():
     If the result of the test function is more than 0, then use the result as the win multiplier and add the product of it and the global bet amount to the player's cash global variable.
     Otherwise, subtract the global bet amount from the player's cash global variable. If the player's cash is now 0, notify the player that they have lost the game and call RestartGame.
     """
-    global cash, spinResult
+    global cash, spinResult, spinning
+    global wheelAngle, ballAngle, ballPosition
+    if spinning:
+        return
 
-    bet = int(betField.get())
+    try:
+        bet = int(betField.get())
+    except ValueError:
+        messageText.set("Please enter a whole-dollar bet.")
+        return
 
 
 
@@ -62,50 +98,94 @@ def Spin():
 
 
     spinResult = random.randint(0, 36)
+    winningIndex = WHEEL_ORDER.index(spinResult)
+    target = 90 - winningIndex * (360 / 37)
 
+    wheelAngleStart = wheelAngle
+    totalWheel = 4 * 360 + ((wheelAngleStart - target) % 360)
+    totalBall = 7 * 360
 
-
+    spinning = True
+    SetControls(False)
     messageText.set("The wheel is spinning...")
 
+    AnimateWheel(
+        wheelAngleStart,
+        totalWheel,
+        totalBall,
+        winningIndex,
+        bet,
+    )
 
 
-    wheelOrder = [
-        0, 32, 15, 19, 4, 21, 2, 25, 17,
-        34, 6, 27, 13, 36, 11, 30, 8, 23,
-        10, 5, 24, 16, 33, 1, 20, 14, 31,
-        9, 22, 18, 29, 7, 28, 12, 35, 3, 26
-    ]
+def AnimateWheel(wheelAngleStart, totalWheel, totalBall, winningIndex, bet, startTime=None):
+    """
+    Ease the wheel and ball toward the selected pocket, then settle on the result.
+    """
+    global wheelAngle, ballAngle, ballPosition
 
-    startTime = time.monotonic()
+    if startTime is None:
+        startTime = time.time()
 
-    while time.monotonic() - startTime < 10:
-        elapsed = time.monotonic() - startTime
-        DrawWheel(elapsed * 216, 90 + elapsed * 324)
-        root.update_idletasks()
-        time.sleep(0.02)
+    duration = 6.0
+    elapsed = min(1.0, (time.time() - startTime) / duration)
+    ease = 1 - (1 - elapsed) ** 3
 
-    winningIndex = wheelOrder.index(spinResult)
-    DrawWheel(0, 90 - winningIndex * 360 / 37, 0.64)
+    wheelAngle = wheelAngleStart - totalWheel * ease
+    ballAngle = 90 - totalBall * (1 - ease)
+
+    if elapsed < 0.7:
+        ballPosition = 0.94
+    else:
+        drop = (elapsed - 0.7) / 0.3
+        drop = drop * drop * (3 - 2 * drop)
+        ballPosition = 0.94 - (0.94 - 0.64) * drop
+        if elapsed < 1.0:
+            ballPosition += math.sin(elapsed * 90) * 0.015 * (1 - drop)
+
+    DrawWheel(wheelAngle, ballAngle, ballPosition)
+
+    if elapsed < 1.0:
+        root.after(16, lambda: AnimateWheel(
+            wheelAngleStart,
+            totalWheel,
+            totalBall,
+            winningIndex,
+            bet,
+            startTime,
+        ))
+    else:
+        FinishSpin(winningIndex, bet)
 
 
-    
+def FinishSpin(winningIndex, bet):
+    """
+    Place the wheel and ball in the winning pocket and settle the wager.
+    """
+    global wheelAngle, ballAngle, ballPosition, spinResult, spinning
+
+    wheelAngle = 90 - winningIndex * (360 / 37)
+    ballAngle = 90
+    ballPosition = 0.64
+    DrawWheel(wheelAngle, ballAngle, ballPosition)
+
     betResult = selectedBet(spinResult)
 
 
 
     if betResult > 0:   # Win condition.
         SetCash(cash + bet * betResult)
-
         messageText.set(f"You won! The wheel landed on {spinResult}. Cash: {cash}")
     else:               # Lose condition.
         SetCash(cash - bet)
-
         if cash == 0:
             messageText.set(f"You have lost the game. The wheel landed on {spinResult}.")
-
             RestartGame()
         else:
             messageText.set(f"You lost the bet. The wheel landed on {spinResult}. Cash: {cash}")
+
+    spinning = False
+    SetControls(True)
 
 
 
@@ -113,6 +193,8 @@ def DrawWheel(angle, ballAngle=90, ballPosition=0.94):
     """
     Draws a roulette wheel graphic, centered, in the left two thirds of the window, rotated by an angle specified by the angle parameter.
     """
+
+
     canvas.delete("all")
     width = int(canvas.cget("width"))
     height = int(canvas.cget("height"))
@@ -120,12 +202,7 @@ def DrawWheel(angle, ballAngle=90, ballPosition=0.94):
     cy = height // 2
     radius = min(cx, cy) - 45
 
-    wheelOrder = [
-        0, 32, 15, 19, 4, 21, 2, 25, 17,
-        34, 6, 27, 13, 36, 11, 30, 8, 23,
-        10, 5, 24, 16, 33, 1, 20, 14, 31,
-        9, 22, 18, 29, 7, 28, 12, 35, 3, 26
-    ]
+
 
     slotAngle = 360 / 37
 
@@ -147,7 +224,7 @@ def DrawWheel(angle, ballAngle=90, ballPosition=0.94):
 
 
 
-    for index, number in enumerate(wheelOrder):
+    for index, number in enumerate(WHEEL_ORDER):
         start_angle = 90 - angle - (index + 0.5) * slotAngle
         end_angle = start_angle + slotAngle
 
@@ -207,7 +284,6 @@ def DrawWheel(angle, ballAngle=90, ballPosition=0.94):
     )
 
 
-
     ball_angle = math.radians(ballAngle)
     ball_radius = radius * ballPosition
 
@@ -246,6 +322,7 @@ def SetGoalToEvens():
     global selectedBet
 
     selectedBet = TestEvens
+    betVar.set("evens")
 
     messageText.set("Bet selected: evens")
 
@@ -254,6 +331,7 @@ def SetGoalToOdds():
     global selectedBet
 
     selectedBet = TestOdds
+    betVar.set("odds")
 
     messageText.set("Bet selected: odds")
 
@@ -262,6 +340,7 @@ def SetGoalToReds():
     global selectedBet
 
     selectedBet = TestReds
+    betVar.set("reds")
 
     messageText.set("Bet selected: reds")
 
@@ -270,6 +349,7 @@ def SetGoalToBlacks():
     global selectedBet
 
     selectedBet = TestBlacks
+    betVar.set("blacks")
 
     messageText.set("Bet selected: blacks")
 
@@ -316,6 +396,7 @@ def RestartGame():
     resets the value of the player's cash global variable to the starting amount.
     """
     SetCash(STARTING_CASH)
+    SetControls(True)
 
 
 
@@ -326,53 +407,102 @@ def Main():
     Calls the .mainloop() function on the root variable to enter the runtime loop and keep the program running.
     """
     global root, canvas, messageText, cashDisplayText, betField
+    global betButtons, spinButton, restartButton, betVar, selectedBet, wagerSpin
 
     root = tk.Tk()
     root.title("Roulette")
     root.geometry("900x650")
     root.resizable(False, False)
+    root.configure(bg="#0e3b24")
 
-    main_frame = ttk.Frame(root)
+    main_frame = tk.Frame(root, bg="#0e3b24")
     main_frame.pack(fill="both", expand=True)
+    main_frame.grid_columnconfigure(0, weight=2)
+    main_frame.grid_columnconfigure(1, weight=1)
 
-    canvas = tk.Canvas(main_frame, width=600, height=600, bg="#0b5d2a", highlightthickness=0)
-    canvas.pack(side="left", fill="both")
+    left = tk.Frame(main_frame, bg="#0e3b24")
+    left.grid(row=0, column=0, padx=12, pady=12)
+    right = tk.Frame(main_frame, width=288, bg="#0e3b24")
+    right.grid(row=0, column=1, padx=(0, 12), pady=12, sticky="n")
+    right.grid_propagate(False)
 
-    menu = ttk.Frame(main_frame, width=300, padding=20)
-    menu.pack(side="right", fill="y")
-    ttk.Label(menu, text="Roulette", font=("TkDefaultFont", 18, "bold")).pack(pady=(10, 20))
-
-
-
-    cashDisplayText = tk.StringVar(value=f"Cash: {cash}")
-    ttk.Label(menu, textvariable=cashDisplayText, font=("TkDefaultFont", 12)).pack(pady=5)
-
-
-
-    ttk.Label(menu, text="Choose a bet:").pack(pady=(15, 5))
-
-    betField = tk.StringVar(value=str(INITIAL_BET))
-    tk.Entry(menu, textvariable=betField, width=10).pack()
-
-
-
-    ttk.Label(menu, text="Choose a result:").pack(pady=(15, 5))
-    ttk.Button(menu, text="Evens", command=SetGoalToEvens).pack(fill="x", pady=2)
-    ttk.Button(menu, text="Odds", command=SetGoalToOdds).pack(fill="x", pady=2)
-    ttk.Button(menu, text="Reds", command=SetGoalToReds).pack(fill="x", pady=2)
-    ttk.Button(menu, text="Blacks", command=SetGoalToBlacks).pack(fill="x", pady=2)
-
-    ttk.Button(menu, text="Spin", command=Spin).pack(fill="x", pady=(15, 2))
-    ttk.Button(menu, text="Restart Game", command=RestartGame).pack(fill="x", pady=2)
+    canvas = tk.Canvas(left, width=600, height=600, bg="#0e3b24", highlightthickness=0)
+    canvas.pack()
 
     messageText = tk.StringVar(value="Select a bet and spin!")
-    message_label = ttk.Label(
-        root,
-        textvariable=messageText,
-        anchor="center",
-        padding=(10, 8),
+    tk.Label(left, textvariable=messageText, bg="#0e3b24", fg="white",
+             font=("Helvetica", 14, "bold"), wraplength=480).pack(pady=(8, 0))
+
+    cashDisplayText = tk.StringVar(value=f"Cash: {cash}")
+    tk.Label(right, textvariable=cashDisplayText, bg="#0e3b24", fg="#ffd700",
+             font=("Helvetica", 20, "bold")).pack(pady=(0, 8), anchor="center")
+
+    tk.Label(right, text="Choose a bet", bg="#0e3b24", fg="white",
+             font=("Helvetica", 12, "bold")).pack(anchor="center")
+
+    betVar = tk.StringVar(value="evens")
+    selectedBet = TestEvens
+    betButtons = []
+    bet_grid = tk.Frame(right, bg="#0e3b24")
+    bet_grid.pack(pady=4, anchor="center")
+    bet_grid.grid_columnconfigure(0, weight=1)
+    bet_grid.grid_columnconfigure(1, weight=1)
+
+    bet_layout = [
+        ("evens", "Evens", SetGoalToEvens),
+        ("odds", "Odds", SetGoalToOdds),
+        ("reds", "Reds", SetGoalToReds),
+        ("blacks", "Blacks", SetGoalToBlacks),
+    ]
+    for index, (value, label, command) in enumerate(bet_layout):
+        row, column = divmod(index, 2)
+        button = tk.Radiobutton(
+            bet_grid,
+            text=label,
+            variable=betVar,
+            value=value,
+            command=command,
+            indicatoron=False,
+            width=9,
+            font=("Helvetica", 9, "bold"),
+            selectcolor="#ffd700",
+            bg="#1d6b43",
+            fg="white",
+            activebackground="#2a8a58",
+            pady=4,
+        )
+        button.grid(row=row, column=column, padx=2, pady=2, sticky="ew")
+        betButtons.append(button)
+
+    wager_row = tk.Frame(right, bg="#0e3b24")
+    wager_row.pack(pady=(12, 4), anchor="center")
+    tk.Label(wager_row, text="Wager $", bg="#0e3b24", fg="white",
+             font=("Helvetica", 12)).pack(side="left")
+    betField = tk.StringVar(value=str(INITIAL_BET))
+    wagerSpin = tk.Spinbox(
+        wager_row,
+        from_=1,
+        to=1_000_000,
+        width=7,
+        textvariable=betField,
+        font=("Helvetica", 12),
     )
-    message_label.pack(side="bottom", fill="x")
+    wagerSpin.pack(side="left")
+
+    spinButton = tk.Button(
+        right,
+        text="SPIN",
+        command=Spin,
+        font=("Helvetica", 16, "bold"),
+        bg="#ffd700",
+        activebackground="#ffe44d",
+        width=12,
+        pady=6,
+    )
+    spinButton.pack(pady=10, anchor="center")
+
+    restartButton = tk.Button(right, text="New game", command=RestartGame)
+    restartButton.pack(anchor="center")
 
 
 
