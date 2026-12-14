@@ -1,3 +1,11 @@
+# Henry von Reis, Kylar Springer, WIlliam Reinfield
+# 12/7/2026
+# Cpts 111, Fall 2026
+# Roulette
+# We made py code to run European Roulette, except you have to spin it yourself. 
+#tkinter, math(used to draw the wheel), random(finding the winning number), time(used for spinning animation), tkingter ttk(themed widgets for tkinter, used for labels and buttons)
+
+
 import math
 import random
 import time
