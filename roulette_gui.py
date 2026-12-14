@@ -7,6 +7,7 @@ import tkinter as tk
 
 STARTING_CASH = 100
 INITIAL_BET = 10
+SPIN_DURATION = 6
 BACKGROUND_COLOR = "#0b5d2a"
 
 cash = STARTING_CASH
@@ -42,21 +43,9 @@ WHEEL_ORDER = [
     ]
 
 spinning = False
-wheelAngle = 90
 ballAngle = 90
 ballPosition = 0.94
 
-
-def SetControls(enabled):
-    state = "normal" if enabled else "disabled"
-    if spinButton is not None:
-        spinButton.config(state=state)
-    if restartButton is not None:
-        restartButton.config(state=state)
-    if wagerSpin is not None:
-        wagerSpin.config(state=state)
-    for button in betButtons:
-        button.config(state=state)
 
 
 def Spin():
@@ -70,9 +59,11 @@ def Spin():
     Otherwise, subtract the global bet amount from the player's cash global variable. If the player's cash is now 0, notify the player that they have lost the game and call RestartGame.
     """
     global cash, spinResult, spinning
-    global wheelAngle, ballAngle, ballPosition
+    global ballAngle, ballPosition
     if spinning:
         return
+    else:
+        spinning = True
 
     try:
         bet = int(betField.get())
@@ -80,13 +71,11 @@ def Spin():
         messageText.set("Please enter a whole-dollar bet.")
         return
 
-
-
     if bet > cash:
         messageText.set("Please choose a bet that is not greater than the amount of cash you currently have.")
         return
     
-    if bet <= 0:
+    if bet < 0:
         messageText.set("Please choose a bet greater than zero.")
         return
 
@@ -97,82 +86,58 @@ def Spin():
 
 
 
-    spinResult = random.randint(0, 36)
-    winningIndex = WHEEL_ORDER.index(spinResult)
-    target = 90 - winningIndex * (360 / 37)
+    spinResultIndex = random.randint(0, 36)
+    spinResult = WHEEL_ORDER[spinResultIndex]
+    
 
-    wheelAngleStart = wheelAngle
-    totalWheel = 4 * 360 + ((wheelAngleStart - target) % 360)
-    totalBall = 7 * 360
-
-    spinning = True
-    SetControls(False)
     messageText.set("The wheel is spinning...")
 
-    AnimateWheel(
-        wheelAngleStart,
-        totalWheel,
-        totalBall,
-        winningIndex,
-        bet,
-    )
 
+    #Wheel animation code
+    startTime = time.time()
+    elapsed = 0
 
-def AnimateWheel(wheelAngleStart, totalWheel, totalBall, winningIndex, bet, startTime=None):
-    """
-    Ease the wheel and ball toward the selected pocket, then settle on the result.
-    """
-    global wheelAngle, ballAngle, ballPosition
+    WHEEL_START_ANGLE = 0
+    target = -spinResultIndex * (360 / 37)
+    
+    totalWheel = 4 * 360 + ((WHEEL_START_ANGLE - target) % 360)
+    totalBall = 7 * 360
 
-    if startTime is None:
-        startTime = time.time()
+    
 
-    duration = 6.0
-    elapsed = min(1.0, (time.time() - startTime) / duration)
-    ease = 1 - (1 - elapsed) ** 3
+    while elapsed < SPIN_DURATION:
+        ease = 1 - (1 - (elapsed / SPIN_DURATION)) ** 3
 
-    wheelAngle = wheelAngleStart - totalWheel * ease
-    ballAngle = 90 - totalBall * (1 - ease)
+        wheelAngle = WHEEL_START_ANGLE - totalWheel * ease
+        ballAngle = 90 - totalBall * (1 - ease)
 
-    if elapsed < 0.7:
-        ballPosition = 0.94
-    else:
-        drop = (elapsed - 0.7) / 0.3
-        drop = drop * drop * (3 - 2 * drop)
-        ballPosition = 0.94 - (0.94 - 0.64) * drop
-        if elapsed < 1.0:
+        THRESHOLD = SPIN_DURATION * 0.7
+        if elapsed < THRESHOLD:
+            ballPosition = 0.94
+        else:
+            drop = (elapsed - THRESHOLD) / (SPIN_DURATION - THRESHOLD)
+            drop = drop * drop * (3 - 2 * drop)
+            ballPosition = 0.94 - (0.94 - 0.64) * drop
             ballPosition += math.sin(elapsed * 90) * 0.015 * (1 - drop)
 
-    DrawWheel(wheelAngle, ballAngle, ballPosition)
-
-    if elapsed < 1.0:
-        root.after(16, lambda: AnimateWheel(
-            wheelAngleStart,
-            totalWheel,
-            totalBall,
-            winningIndex,
-            bet,
-            startTime,
-        ))
-    else:
-        FinishSpin(winningIndex, bet)
+        elapsed = time.time() - startTime
+        DrawWheel(wheelAngle)
+        root.update_idletasks()
+        time.sleep(0.02)
 
 
-def FinishSpin(winningIndex, bet):
-    """
-    Place the wheel and ball in the winning pocket and settle the wager.
-    """
-    global wheelAngle, ballAngle, ballPosition, spinResult, spinning
 
-    wheelAngle = 90 - winningIndex * (360 / 37)
+    wheelAngle = -spinResultIndex * (360 / 37)
     ballAngle = 90
     ballPosition = 0.64
-    DrawWheel(wheelAngle, ballAngle, ballPosition)
+    DrawWheel(wheelAngle)
+    #Wheel animation code end
+
 
     betResult = selectedBet(spinResult)
-
-
-
+    
+    
+    
     if betResult > 0:   # Win condition.
         SetCash(cash + bet * betResult)
         messageText.set(f"You won! The wheel landed on {spinResult}. Cash: {cash}")
@@ -185,11 +150,10 @@ def FinishSpin(winningIndex, bet):
             messageText.set(f"You lost the bet. The wheel landed on {spinResult}. Cash: {cash}")
 
     spinning = False
-    SetControls(True)
 
 
 
-def DrawWheel(angle, ballAngle=90, ballPosition=0.94):
+def DrawWheel(angle):
     """
     Draws a roulette wheel graphic, centered, in the left two thirds of the window, rotated by an angle specified by the angle parameter.
     """
@@ -396,7 +360,6 @@ def RestartGame():
     resets the value of the player's cash global variable to the starting amount.
     """
     SetCash(STARTING_CASH)
-    SetControls(True)
 
 
 
