@@ -76,19 +76,19 @@ def Spin():
     try:
         bet = int(betField.get())
     except ValueError:
-        messageText.set("Please enter a whole-dollar bet.")
+        SetMessage("Please enter a whole-dollar bet.")
         return
 
     if bet > cash:
-        messageText.set("Please choose a bet that is not greater than the amount of cash you currently have.")
+        SetMessage("Please choose a bet that is not greater than the amount of cash you currently have.")
         return
     
     if bet < 0:
-        messageText.set("Please choose a bet greater than zero.")
+        SetMessage("Please choose a bet greater than zero.")
         return
 
     if selectedBet is None:
-        messageText.set("Please select a bet before spinning the wheel.")
+        SetMessage("Please select a bet before spinning the wheel.")
 
         return
 
@@ -98,7 +98,7 @@ def Spin():
     spinResult = WHEEL_ORDER[spinResultIndex]
     
 
-    messageText.set("The wheel is spinning...")
+    SetMessage("The wheel is spinning...")
 
 
     #Wheel animation code
@@ -130,7 +130,7 @@ def Spin():
 
         elapsed = time.time() - startTime
         DrawWheel(wheelAngle)
-        root.update_idletasks()
+        #root.update_idletasks()
         time.sleep(0.02)
 
 
@@ -148,14 +148,14 @@ def Spin():
     
     if betResult > 0:   # Win condition.
         SetCash(cash + bet * betResult)
-        messageText.set(f"You won! The wheel landed on {spinResult}. Cash: {cash}")
+        SetMessage(f"You won! The wheel landed on {spinResult}. Cash: {cash}")
     else:               # Lose condition.
         SetCash(cash - bet)
         if cash == 0:
-            messageText.set(f"You have lost the game. The wheel landed on {spinResult}.")
+            SetMessage(f"You have lost the game. The wheel landed on {spinResult}.")
             RestartGame()
         else:
-            messageText.set(f"You lost the bet. The wheel landed on {spinResult}. Cash: {cash}")
+            SetMessage(f"You lost the bet. The wheel landed on {spinResult}. Cash: {cash}")
 
     spinning = False
 
@@ -284,6 +284,10 @@ def DrawWheel(angle):
 
 
 
+    root.update()
+
+
+
 """     Description of the SetGoalToX functions.
 Sets the selected bet global variable to the respective bet test function.
 """
@@ -296,7 +300,7 @@ def SetGoalToEvens():
     selectedBet = TestEvens
     betVar.set("evens")
 
-    messageText.set("Bet selected: evens")
+    SetMessage("Bet selected: evens")
 
 
 def SetGoalToOdds():
@@ -305,7 +309,7 @@ def SetGoalToOdds():
     selectedBet = TestOdds
     betVar.set("odds")
 
-    messageText.set("Bet selected: odds")
+    SetMessage("Bet selected: odds")
 
 
 def SetGoalToReds():
@@ -314,7 +318,7 @@ def SetGoalToReds():
     selectedBet = TestReds
     betVar.set("reds")
 
-    messageText.set("Bet selected: reds")
+    SetMessage("Bet selected: reds")
 
 
 def SetGoalToBlacks():
@@ -323,7 +327,7 @@ def SetGoalToBlacks():
     selectedBet = TestBlacks
     betVar.set("blacks")
 
-    messageText.set("Bet selected: blacks")
+    SetMessage("Bet selected: blacks")
 
 
 
@@ -359,6 +363,15 @@ def SetCash(amount):
     cash = amount
 
     cashDisplayText.set(f"Cash: {amount}")
+
+
+
+def SetMessage(string):
+    """
+    Updates the information message with the string provided by the “string” parameter.
+    """
+    messageText.set(string)
+    root.update()
 
 
 
