@@ -1,4 +1,4 @@
-# Henry von Reis, Kylar Springer, WIlliam Reinfield
+# Henry von Reis, Kylar Springer, WIlliam Rheinfield
 # 12/7/2026
 # Cpts 111, Fall 2026
 # Roulette
