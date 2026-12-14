@@ -1,6 +1,6 @@
 12/9/26
 Roulette
-Kylar Springfield, Henry von Reis, William Reinfield
+Kylar Springfield, Henry von Reis, William Rheinfield
 
 We made a European roulette wheel to make bets against. Starting with 100 dollars and you choose what the ball is going to land on. 
 
