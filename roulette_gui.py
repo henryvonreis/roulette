@@ -127,28 +127,25 @@ def Spin():
     totalBall = 7 * 360
 
     # Wheel animation procedure.
-
+    # While the animation has not ran for the time that it should run for, regenerate the roulette wheel at the angle it should be at.
     while elapsed < SPIN_DURATION:
-        ease = 1 - (1 - (elapsed / SPIN_DURATION)) ** 3
+        ease = 1 - (1 - (elapsed / SPIN_DURATION)) ** 3     # Scalar that makes the wheel and ball slow down as they spin.
 
         wheelAngle = WHEEL_START_ANGLE - totalWheel * ease
-        ballAngle = 90 - totalBall * (1 - ease)
+        ballAngle = 90 + totalBall * (1 - ease)
 
         THRESHOLD = SPIN_DURATION * 0.7
-        if elapsed < THRESHOLD:
+        if elapsed < THRESHOLD:     # If the spin animation is in its first 70% of run time, then the ball rolls in the pocket
             ballPosition = 0.94
-        else:
+        else:                       # Else, the ball begins to drop into the winning slot.
             drop = (elapsed - THRESHOLD) / (SPIN_DURATION - THRESHOLD)
             drop = drop * drop * (3 - 2 * drop)
             ballPosition = 0.94 - (0.94 - 0.64) * drop
             ballPosition += math.sin(elapsed * 90) * 0.015 * (1 - drop)
 
-        elapsed = time.time() - startTime
-        DrawWheel(wheelAngle)
-        time.sleep(0.02)
-
-
-
+        elapsed = time.time() - startTime   # Update the current timestamp of the animation.
+        DrawWheel(wheelAngle)               # Redraw the wheel at its new rotation.
+    # Generate the wheel at its final, resting state. 
     wheelAngle = -spinResultIndex * (360 / 37)
     ballAngle = 90
     ballPosition = 0.64
