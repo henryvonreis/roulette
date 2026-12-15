@@ -466,7 +466,7 @@ def Main():
     # Set up for the bet selections buttons.
 
     betVar = tk.StringVar(value="evens")
-    selectedBet = TestEvens
+    selectedBet = TestEvens     # Initializes the selected bet to be on evens.
     betButtons = []
     bet_grid = tk.Frame(right, bg="#0e3b24")
     bet_grid.pack(pady=4, anchor="center")
